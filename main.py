@@ -234,9 +234,6 @@ class Vy:
         # text = [line.replace("\n", " ") for line in text]
         text = text.split("\n")
         text = [line + " " for line in text]
-        text = [
-            cut_line(line, self.Config.TAB_SIZE, self.x_off, width) for line in text
-        ]
 
         if self.mode != self.Mode.INSERT:
             cursor_column = self.cursor.get_column(tab_size=self.Config.TAB_SIZE)
@@ -252,6 +249,10 @@ class Vy:
             self.x_off = cursor_column
         elif cursor_column - self.x_off >= width:
             self.x_off = cursor_column - width + 1
+
+        text = [
+            cut_line(line, self.Config.TAB_SIZE, self.x_off, width) for line in text
+        ]
 
         cursor_y = cursor_line - self.y_off
         cursor_x = cursor_column - self.x_off
