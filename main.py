@@ -1,10 +1,11 @@
 # from __future__ import annotations  # python < 3.14
 
 import curses
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum, StrEnum, auto
 from functools import partial
-from typing import Any, Callable, NamedTuple, Self
+from typing import Any, NamedTuple, Self
 
 import wcwidth
 
@@ -68,9 +69,9 @@ class ScreenCursor:
         return (self.y, self.x) < (other.y, other.x)
 
 
-class BookMark(NamedTuple):
-    line: int
-    subline: int
+# class BookMark(NamedTuple):
+#     line: int
+#     subline: int
 
 
 class ViewPortSize(NamedTuple):
@@ -94,18 +95,18 @@ type GetViewPortSizeCallback = Callable[[], ViewPortSize]  # (height, width)
 
 class Vy:
     __slots__ = (
+        "_get_view_port_size",
         "_read_key",
         "_render",
-        "_get_view_port_size",
         "buffer",
         "cursor",
-        "y_off",
-        "x_off",
-        "x_goal",
-        "view_port",
-        "mode",
         "insert_buffer",
+        "mode",
         "quit",
+        "view_port",
+        "x_goal",
+        "x_off",
+        "y_off",
     )
 
     class Mode(Enum):
@@ -205,8 +206,7 @@ class Vy:
 
         inserted_lines = self.insert_buffer.count("\n")
         cursor_line = self.cursor.get_line_idx() + inserted_lines
-        if self.y_off > cursor_line:
-            self.y_off = cursor_line
+        self.y_off = min(self.y_off, cursor_line)
         if cursor_line >= self.y_off + height:
             self.y_off = cursor_line - height + 1
 
@@ -332,7 +332,7 @@ class CursesContextManager:
 
         return self.stdscr
 
-    def __exit__(self, *_: list[Any]) -> None:
+    def __exit__(self, *_: object) -> None:
         curses.noraw()
         # curses.nocbreak()
         self.stdscr.keypad(False)
