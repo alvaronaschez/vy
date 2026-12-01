@@ -4,7 +4,6 @@ import curses
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum, StrEnum, auto
-from functools import partial
 from typing import Any, NamedTuple, Self
 
 import wcwidth
@@ -42,7 +41,7 @@ def cut_line(s: str, tab_size: int, offset: int, width: int) -> str:
     result = wcwidth.clip(result, offset, offset + width, control_codes="ignore")
     return result
 
-
+# TODO: unused, keep in case we implement soft wrap in the future
 def wrap(s: str, width: int, tabsize: int) -> list[str]:
     result: list[str] = []
     aux: list[str] = []
@@ -98,6 +97,7 @@ class Vy:
         "_get_view_port_size",
         "_read_key",
         "_render",
+
         "buffer",
         "cursor",
         "insert_buffer",
@@ -309,13 +309,12 @@ class Vy:
             self.render()
             self.read_key_()
 
-
-class CursesContextManager:
+class Terminal:
     def __init__(self) -> None:
         self.stdscr = curses.initscr()
         curses.set_tabsize(Vy.Config.TAB_SIZE)
 
-    def __enter__(self) -> curses.window:
+    def __enter__(self) -> "Terminal":
         curses.noecho()
         curses.raw()
         curses.nonl()
@@ -330,7 +329,7 @@ class CursesContextManager:
 
         self.stdscr.clear()
 
-        return self.stdscr
+        return self
 
     def __exit__(self, *_: object) -> None:
         curses.noraw()
@@ -339,6 +338,12 @@ class CursesContextManager:
         curses.echo()
         curses.endwin()
 
+    def read_key(self) -> str:
+        return self.stdscr.getkey()
+    def get_viewport_size(self) -> ViewPortSize:
+        return ViewPortSize(*self.stdscr.getmaxyx())
+    def render(self, viewport: ViewPort) -> None:
+        return print_view_port(viewport, self.stdscr)
 
 class Key(StrEnum):
     CTRL_A = chr(1)
@@ -402,18 +407,12 @@ def print_view_port(view_port: ViewPort, window: curses.window) -> None:
 def main() -> None:
     # if len(sys.argv) != 2:
     #    raise Exception()
-    with CursesContextManager() as stdscr:
-
-        read_key: ReadKeyCallback = lambda: stdscr.getkey()
-        get_view_port_size: GetViewPortSizeCallback = lambda: ViewPortSize(
-            *stdscr.getmaxyx()
-        )
-        render: RenderCallback = partial(print_view_port, window=stdscr)
+    with Terminal() as terminal:
 
         Vy(
-            read_key=read_key,
-            get_view_port_size=get_view_port_size,
-            render=render,
+            read_key=terminal.read_key,
+            get_view_port_size=terminal.get_viewport_size,
+            render=terminal.render,
             # file_path="foo.test",
             # file_path="main.py",
             file_path="sqlite3.c",
