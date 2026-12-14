@@ -1,8 +1,19 @@
-[tool.pylsp-mypy]
-enabled = true
-live_mode = true
-strict = true
-exclude = ["tests/*"]
+[project]
+name = "vy"
+description = "A vi-like text editor"
+authors = [
+  {name = "Alvaro Sanchez", email = "alvarosanchezpalomino@gmail.com"},
+]
+readme = "README.md"
+license = "ISC"
+requires-python = ">=3.14"
 
-[pycodestyle]
+[tool.pyright]
+typeCheckingMode = "strict"
+reportRedeclaration = false
+exclude = [".venv"]
+
+[tool.flake8]
 max-line-length = 100
+extend-ignore = ["E203", "E701"]
+

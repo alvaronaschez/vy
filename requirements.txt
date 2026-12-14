@@ -9,3 +9,6 @@ black
 isort
 python-lsp-server[all]
 pylsp-mypy
+pyright
+flake8
+Flake8-pyproject

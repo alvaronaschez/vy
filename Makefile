@@ -5,12 +5,14 @@ activate:
 debug:
 	python -m pdb -p $(pgrep python)
 format:
-	isort main.py text.py
-	black main.py text.py
-mypy:
-	mypy --strict main.py text.py
-lint: format mypy
+	isort piece_table.py
+	black piece_table.py
+typing:
+	pyright piece_table.py
+lint:
+	flake8 piece_table.py
+check: format lint typing
 cloc:
-	cloc main.py text.py
+	cloc piece_table.py
 doctest:
 	python -m doctest main2.py
