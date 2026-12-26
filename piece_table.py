@@ -22,20 +22,26 @@ def find_index(iterable: Collection[T], test: Callable[[T], bool]) -> int:
 
 @dataclass(slots=True)
 class Piece:
+    """
+    """
     buffer: str
     position: int
     length: int
 
+SENTINEL = Piece("", 0, 0)
+
 
 class PieceTable:
+    """
+    """
     __slots__ = ("original_buffer", "add_buffer", "pieces")
 
     def __init__(self, original_buffer: str):
         self.original_buffer: str = original_buffer
         self.add_buffer: str = ""
-        self.pieces: list[Piece] = [
-            Piece(self.original_buffer, 0, len(self.original_buffer))
-        ]
+        self.pieces: list[Piece] = [SENTINEL]
+        if original_buffer:
+            self.pieces.insert(0, Piece(self.original_buffer, 0, len(self.original_buffer)))
 
     def snapshot(self) -> "PieceTable":
         new = PieceTable(self.original_buffer)
@@ -47,31 +53,38 @@ class PieceTable:
         return self.pieces[-1].position + self.pieces[-1].length
 
     def insert(self, position: int, text: str):
+        if position < 0: raise ValueError("position cannot be negative")
         if not text:
             return
 
-        # create new piece
-        new_piece = Piece(self.add_buffer, len(self.add_buffer), len(text))
-        self.add_buffer = self.add_buffer + text
+        # find the insert position in the piece list
+        idx: int = 0                # index of the piece in the piece list
+        pos: int = position         # position within the piece
+        piece: Piece = SENTINEL     # insertion piece
+        for idx, piece in enumerate(self.pieces):
+            if pos < piece.length:
+                break
+            pos -= piece.length
 
-        piece_idx = find_index(self.pieces, lambda p: position <= p.position + p.length)
-        piece: Piece | None = (
-            self.pieces[piece_idx] if piece_idx < len(self.pieces) else None
-        )
-        # piece: Piece | None = find(self.pieces, lambda p: position <= p.position + p.length)
-        if not piece:
-            assert position == self.pieces[-1].position + self.pieces[-1].length
-
-        # TODO
         # if `position` is in between pieces, insert a new piece
-        if not piece or position - piece.position == 0:
-            pass
-        # if `position` is at the last position of a piece, append to add_buffer and increase lenght of the piece
-        elif position - piece.position == piece.length - 1:
-            pass
-        # if `position` is inside a piece, split the piece in two, add a new piece
+        if pos == 0: # insert before piece
+            new_piece = Piece(self.add_buffer, len(self.add_buffer), len(text))
+            self.add_buffer = self.add_buffer + text
+            self.pieces.insert(idx, new_piece)
+        # insert inside piece
         else:
-            pass
+            # TODO
+            # split piece
+            # REVIEW
+            p1 = Piece(piece.buffer, piece.position, pos)
+            p2 = Piece(piece.buffer, piece.position + pos, piece.length-pos)
+
+            # create new piece
+            new_piece = Piece(self.add_buffer, len(self.add_buffer), len(text))
+            self.add_buffer = self.add_buffer + text
+
+            # update pieces
+            self.pieces = self.pieces[:pos] + [p1, new_piece, p2] + self.pieces[pos+1:]
 
     def delete(self, position: int, length: int):
         pass
