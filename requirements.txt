@@ -12,3 +12,5 @@ pylsp-mypy
 pyright
 flake8
 Flake8-pyproject
+
+pytest
