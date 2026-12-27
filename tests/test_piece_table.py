@@ -1,5 +1,5 @@
 # from ../src/piece_table import PieceTable
-from piece_table import PieceTable
+from piece_table import PieceTable, SENTINEL
 
 
 def test_empty():
@@ -28,5 +28,16 @@ def test_add():
 
 def test_delete():
     p = PieceTable("asdf")
+    p.delete(0, 4)
+    assert str(p) == ""
+    assert p.pieces == [SENTINEL]
+
+    p = PieceTable("asdf")
     p.delete(1,2)
     assert str(p) == "af"
+
+    p = PieceTable("asdfg")
+    p.delete(2, 1)
+    p.delete(0, 4)
+    assert str(p) == ""
+    assert p.pieces == [SENTINEL]
