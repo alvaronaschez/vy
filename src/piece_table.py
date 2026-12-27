@@ -45,7 +45,7 @@ class PieceTable:
             buffer = (
                 self.original_buffer if p.buffer == Buffer.ORIGINAL else self.add_buffer
             )
-            return buffer[p.position : p.position + p.length] if p.buffer else "\\0"
+            return buffer[p.position : p.position + p.length] if p is not SENTINEL else "\\0"
 
         return "<| " + " | ".join(piece_repr(piece) for piece in self.pieces) + " |>"
 
@@ -96,4 +96,49 @@ class PieceTable:
             )
 
     def delete(self, position: int, length: int):
-        pass
+        if length == 0:
+            return
+        if length < 0:
+            raise ValueError("length must be a positive integer")
+
+        # find the starting deletion position in the piece list
+        idx0: int = 0  # index of the piece in the piece list
+        pos0: int = position  # position within the piece
+        piece0: Piece = SENTINEL  # insertion piece
+        for idx0, piece0 in enumerate(self.pieces):
+            if pos0 < piece0.length:
+                break
+            pos0 -= piece0.length
+
+        if piece0 == SENTINEL:
+            raise ValueError("position out of bounds")
+
+        # find the ending deletion position in the piece list
+        idx1: int = idx0  # index of the piece in the piece list
+        pos1: int = pos0 + length - 1  # position within the piece
+        piece1: Piece = SENTINEL  # insertion piece
+        for idx1, piece1 in enumerate(self.pieces):
+            if pos1 < piece1.length:
+                break
+            pos1 -= piece1.length
+
+        if piece1 == SENTINEL:
+            raise ValueError("position out of bounds")
+
+        # create new pieces
+        # TODO
+        # REVIEW
+        p0: Piece | None = None
+        if piece0.position < pos0:
+            p0 = Piece(piece0.buffer, piece0.position, pos0 - piece0.position)
+        p1: Piece | None = None
+        if piece1.length-1 > pos1:
+            p1 = Piece(piece1.buffer, pos1 + 1, piece1.length - pos1 -1)
+        middle_pieces: list[Piece] = []
+        if p0:
+            middle_pieces.append(p0)
+        if p1:
+            middle_pieces.append(p1)
+
+        # update pieces
+        self.pieces = self.pieces[:idx0] + middle_pieces + self.pieces[idx1 + 1 :]
