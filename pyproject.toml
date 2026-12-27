@@ -17,3 +17,6 @@ exclude = [".venv"]
 max-line-length = 100
 extend-ignore = ["E203", "E701"]
 
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

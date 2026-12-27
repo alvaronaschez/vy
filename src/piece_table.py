@@ -1,4 +1,3 @@
-# from typing import Callable, Iterable, TypeVar
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from typing import TypeVar
@@ -28,6 +27,13 @@ class Piece:
     position: int
     length: int
 
+    def __str__(self) -> str:
+        return self.buffer[self.position:self.position+self.length]
+    
+    def __repr__(self) -> str:
+        return self.buffer[self.position:self.position+self.length] if self.buffer else '\\0'
+
+
 SENTINEL = Piece("", 0, 0)
 
 
@@ -42,6 +48,12 @@ class PieceTable:
         self.pieces: list[Piece] = [SENTINEL]
         if original_buffer:
             self.pieces.insert(0, Piece(self.original_buffer, 0, len(self.original_buffer)))
+
+    def __str__(self) -> str:
+        return "".join((str(piece) for piece in self.pieces))
+
+    def __repr__(self) -> str:
+        return "<| " + " | ".join(repr(piece) for piece in self.pieces) + " |>"
 
     def snapshot(self) -> "PieceTable":
         new = PieceTable(self.original_buffer)
@@ -68,8 +80,8 @@ class PieceTable:
 
         # if `position` is in between pieces, insert a new piece
         if pos == 0: # insert before piece
-            new_piece = Piece(self.add_buffer, len(self.add_buffer), len(text))
             self.add_buffer = self.add_buffer + text
+            new_piece = Piece(self.add_buffer, len(self.add_buffer), len(text))
             self.pieces.insert(idx, new_piece)
         # insert inside piece
         else:
