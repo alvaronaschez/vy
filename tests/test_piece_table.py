@@ -24,3 +24,9 @@ def test_add():
     p = PieceTable("foo")
     p.insert(1, "bar")
     assert str(p) == "fbaroo"
+
+
+def test_delete():
+    p = PieceTable("asdf")
+    p.delete(1,2)
+    assert str(p) == "af"
