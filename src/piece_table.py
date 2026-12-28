@@ -48,6 +48,8 @@ class PieceTable:
             return buffer[p.position : p.position + p.length] if p is not SENTINEL else "\\0"
 
         return "<| " + " | ".join(piece_repr(piece) for piece in self.pieces) + " |>"
+    # def __repr__(self) -> str:
+    #     return "<| " + " | ".join(repr(piece) for piece in self.pieces) + " |>"
 
     def snapshot(self) -> "PieceTable":
         new = PieceTable(self.original_buffer)

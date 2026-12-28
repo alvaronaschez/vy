@@ -1,5 +1,9 @@
-# from ../src/piece_table import PieceTable
 from piece_table import PieceTable, SENTINEL
+
+from typing import Any
+
+from hypothesis.stateful import RuleBasedStateMachine, initialize, invariant, rule
+import hypothesis.strategies as st
 
 
 def test_empty():
@@ -33,7 +37,7 @@ def test_delete():
     assert p.pieces == [SENTINEL]
 
     p = PieceTable("asdf")
-    p.delete(1,2)
+    p.delete(1, 2)
     assert str(p) == "af"
 
     p = PieceTable("asdfg")
@@ -41,3 +45,54 @@ def test_delete():
     p.delete(0, 4)
     assert str(p) == ""
     assert p.pieces == [SENTINEL]
+
+
+def test_delete2():
+    pt = PieceTable("001")
+    pt.delete(0, 1)
+    print(repr(pt))
+    assert str(pt) == "01"
+
+    pt.delete(0, 1)
+    print(repr(pt))
+    assert str(pt) == "1"
+
+    # pt = PieceTable("01")
+    # pt.delete(0,1)
+    # print(repr(pt))
+    # assert str(pt) == "1"
+
+
+class ModelTest(RuleBasedStateMachine):
+    # class Config:
+    #     max_examples = 200  # default value = 50
+    #     stateful_step_cont = 100  # default value = 50
+
+    @initialize(initial=st.text())
+    def initialize_table(self, initial: str):
+        self.pt = PieceTable(initial)
+        self.model = initial
+
+    @invariant()
+    def contents_match(self):
+        assert str(self.pt) == self.model
+
+    @rule(data=st.data(), text=st.text())
+    def insert(self, data: Any, text: str):
+        position = data.draw(st.integers(min_value=0, max_value=len(self.model)))
+        self.pt.insert(position, text)
+        self.model = self.model[:position] + text + self.model[position:]
+
+    @rule(data=st.data())
+    def delete(self, data: Any):
+        position = data.draw(st.integers(min_value=0, max_value=len(self.model) - 1))
+
+        length = data.draw(
+            st.integers(min_value=0, max_value=len(self.model) - position)
+        )
+
+        self.pt.delete(position, length)
+        self.model = self.model[:position] + self.model[position + length :]
+
+
+# TestPieceTable = ModelTest.TestCase
