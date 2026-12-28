@@ -65,6 +65,15 @@ class PieceTable:
     def __len__(self) -> int:
         return self.pieces[-1].position + self.pieces[-1].length
 
+    def _find_position(self, position: int) -> tuple[int, int]:
+        idx: int = 0  # index of the piece in the piece list
+        pos: int = position  # position within the piece
+        for idx, piece in enumerate(self.pieces):
+            if pos < piece.length:
+                break
+            pos -= piece.length
+        return idx, pos
+
     def insert(self, position: int, text: str):
         if position < 0:
             raise ValueError("position cannot be negative")
@@ -72,13 +81,8 @@ class PieceTable:
             return
 
         # find the insert position in the piece list
-        idx: int = 0  # index of the piece in the piece list
-        pos: int = position  # position within the piece
-        piece: Piece = SENTINEL  # insertion piece
-        for idx, piece in enumerate(self.pieces):
-            if pos < piece.length:
-                break
-            pos -= piece.length
+        idx, pos = self._find_position(position)
+        piece = self.pieces[idx]
 
         # if `position` is in between pieces, insert a new piece
         if pos == 0:  # insert before piece
@@ -87,9 +91,6 @@ class PieceTable:
             self.pieces.insert(idx, new_piece)
         # insert inside piece
         else:
-            # TODO
-            # split piece
-            # REVIEW
             p1 = Piece(piece.buffer, piece.position, pos)
             p2 = Piece(piece.buffer, piece.position + pos, piece.length - pos)
 
@@ -109,24 +110,15 @@ class PieceTable:
             raise ValueError("length must be a positive integer")
 
         # find the starting deletion position in the piece list
-        idx0: int = 0  # index of the piece in the piece list
-        pos0: int = position  # position within the piece
-        piece0: Piece = SENTINEL  # insertion piece
-        for idx0, piece0 in enumerate(self.pieces):
-            if pos0 < piece0.length:
-                break
-            pos0 -= piece0.length
+        idx0, pos0 = self._find_position(position)
+        piece0 = self.pieces[idx0]
 
         if piece0 == SENTINEL:
             raise ValueError("position out of bounds")
 
-        idx1: int = 0  # index of the piece in the piece list
-        pos1: int = position + length - 1  # position within the piece
-        piece1: Piece = SENTINEL  # insertion piece
-        for idx1, piece1 in enumerate(self.pieces):
-            if pos1 < piece1.length:
-                break
-            pos1 -= piece1.length
+        # find the ending deletion position in the piece list
+        idx1, pos1 = self._find_position(position + length - 1)
+        piece1 = self.pieces[idx1]
 
         if piece1 == SENTINEL:
             raise ValueError("position out of bounds")
