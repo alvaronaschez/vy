@@ -45,9 +45,14 @@ class PieceTable:
             buffer = (
                 self.original_buffer if p.buffer == Buffer.ORIGINAL else self.add_buffer
             )
-            return buffer[p.position : p.position + p.length] if p is not SENTINEL else "\\0"
+            return (
+                buffer[p.position : p.position + p.length]
+                if p is not SENTINEL
+                else "\\0"
+            )
 
         return "<| " + " | ".join(piece_repr(piece) for piece in self.pieces) + " |>"
+
     # def __repr__(self) -> str:
     #     return "<| " + " | ".join(repr(piece) for piece in self.pieces) + " |>"
 
@@ -115,9 +120,8 @@ class PieceTable:
         if piece0 == SENTINEL:
             raise ValueError("position out of bounds")
 
-        # find the ending deletion position in the piece list
-        idx1: int = idx0  # index of the piece in the piece list
-        pos1: int = pos0 + length - 1  # position within the piece
+        idx1: int = 0  # index of the piece in the piece list
+        pos1: int = position + length - 1  # position within the piece
         piece1: Piece = SENTINEL  # insertion piece
         for idx1, piece1 in enumerate(self.pieces):
             if pos1 < piece1.length:
@@ -128,14 +132,14 @@ class PieceTable:
             raise ValueError("position out of bounds")
 
         # create new pieces
-        # TODO
-        # REVIEW
         p0: Piece | None = None
-        if piece0.position < pos0:
-            p0 = Piece(piece0.buffer, piece0.position, pos0 - piece0.position)
+        if pos0 > 0:
+            p0 = Piece(piece0.buffer, piece0.position, pos0)
         p1: Piece | None = None
-        if piece1.length-1 > pos1:
-            p1 = Piece(piece1.buffer, pos1 + 1, piece1.length - pos1 -1)
+        if pos1 < piece1.length - 1:
+            p1 = Piece(
+                piece1.buffer, piece1.position + pos1 + 1, piece1.length - pos1 - 1
+            )
         middle_pieces: list[Piece] = []
         if p0:
             middle_pieces.append(p0)
