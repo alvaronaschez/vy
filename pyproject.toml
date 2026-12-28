@@ -1,5 +1,6 @@
 [project]
 name = "vy"
+version = "0.0.0"
 description = "A vi-like text editor"
 authors = [
   {name = "Alvaro Sanchez", email = "alvarosanchezpalomino@gmail.com"},
@@ -7,6 +8,23 @@ authors = [
 readme = "README.md"
 license = "ISC"
 requires-python = ">=3.14"
+
+dependencies = [
+  "wcwidth>=0.8.1",
+]
+
+[project.optional-dependencies]
+test = [
+  "pytest",
+  "hypothesis",
+]
+
+dev = [
+  "black",
+  "isort",
+  "pyright",
+  "python-lsp-server[all]",
+]
 
 [tool.pyright]
 typeCheckingMode = "strict"

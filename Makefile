@@ -1,7 +1,11 @@
 run:
 	python main.py
+install:
+	pip install . .[test] .[dev]
 activate:
 	. .venv/bin/activate
+test:
+	pytest
 debug:
 	python -m pdb -p $(pgrep python)
 format:
