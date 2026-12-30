@@ -12,7 +12,7 @@ class Piece:
     """ """
 
     buffer: Buffer
-    position: int
+    start: int
     length: int
 
 
@@ -36,7 +36,7 @@ class PieceTable:
             buffer = (
                 self.original_buffer if p.buffer == Buffer.ORIGINAL else self.add_buffer
             )
-            return buffer[p.position : p.position + p.length]
+            return buffer[p.start : p.start + p.length]
 
         return "".join((piece_to_str(piece) for piece in self.pieces))
 
@@ -45,11 +45,7 @@ class PieceTable:
             buffer = (
                 self.original_buffer if p.buffer == Buffer.ORIGINAL else self.add_buffer
             )
-            return (
-                buffer[p.position : p.position + p.length]
-                if p is not SENTINEL
-                else "\\0"
-            )
+            return buffer[p.start : p.start + p.length] if p is not SENTINEL else "\\0"
 
         return "<| " + " | ".join(piece_repr(piece) for piece in self.pieces) + " |>"
 
@@ -63,7 +59,7 @@ class PieceTable:
         return new
 
     def __len__(self) -> int:
-        return self.pieces[-1].position + self.pieces[-1].length
+        return self.pieces[-1].start + self.pieces[-1].length
 
     def _find_position(self, position: int) -> tuple[int, int]:
         idx: int = 0  # index of the piece in the piece list
@@ -92,7 +88,7 @@ class PieceTable:
             and idx > 0
             and self.pieces[idx - 1].buffer == Buffer.ADD
             and len(self.add_buffer)
-            == self.pieces[idx - 1].position + self.pieces[idx - 1].length
+            == self.pieces[idx - 1].start + self.pieces[idx - 1].length
         ):
             self.add_buffer = self.add_buffer + text
             self.pieces[idx - 1].length += len(text)
@@ -103,8 +99,8 @@ class PieceTable:
             self.pieces.insert(idx, new_piece)
         # insert inside piece
         else:
-            p1 = Piece(piece.buffer, piece.position, pos)
-            p2 = Piece(piece.buffer, piece.position + pos, piece.length - pos)
+            p1 = Piece(piece.buffer, piece.start, pos)
+            p2 = Piece(piece.buffer, piece.start + pos, piece.length - pos)
 
             # create new piece
             new_piece = Piece(Buffer.ADD, len(self.add_buffer), len(text))
@@ -115,35 +111,33 @@ class PieceTable:
                 self.pieces[:idx] + [p1, new_piece, p2] + self.pieces[idx + 1 :]
             )
 
-    def delete(self, position: int, length: int):
+    def delete(self, start: int, length: int):
         if length == 0:
             return
         if length < 0:
             raise ValueError("length must be a positive integer")
 
         # find the starting deletion position in the piece list
-        idx0, pos0 = self._find_position(position)
+        idx0, pos0 = self._find_position(start)
         piece0 = self.pieces[idx0]
 
         if piece0 == SENTINEL:
-            raise ValueError("position out of bounds")
+            raise ValueError("start position out of bounds")
 
         # find the ending deletion position in the piece list
-        idx1, pos1 = self._find_position(position + length - 1)
+        idx1, pos1 = self._find_position(start + length - 1)
         piece1 = self.pieces[idx1]
 
         if piece1 == SENTINEL:
-            raise ValueError("position out of bounds")
+            raise ValueError("end position out of bounds")
 
         # create new pieces
         p0: Piece | None = None
         if pos0 > 0:
-            p0 = Piece(piece0.buffer, piece0.position, pos0)
+            p0 = Piece(piece0.buffer, piece0.start, pos0)
         p1: Piece | None = None
         if pos1 < piece1.length - 1:
-            p1 = Piece(
-                piece1.buffer, piece1.position + pos1 + 1, piece1.length - pos1 - 1
-            )
+            p1 = Piece(piece1.buffer, piece1.start + pos1 + 1, piece1.length - pos1 - 1)
         middle_pieces: list[Piece] = []
         if p0:
             middle_pieces.append(p0)
