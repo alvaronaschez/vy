@@ -84,8 +84,20 @@ class PieceTable:
         idx, pos = self._find_position(position)
         piece = self.pieces[idx]
 
+        # This is a optimization.
+        # If you remove this branch of the if-then-else, the piece table still works.
+        # Append to the add buffer without creating a new piece when possible.
+        if (
+            pos == 0
+            and idx > 0
+            and self.pieces[idx - 1].buffer == Buffer.ADD
+            and len(self.add_buffer)
+            == self.pieces[idx - 1].position + self.pieces[idx - 1].length
+        ):
+            self.add_buffer = self.add_buffer + text
+            self.pieces[idx - 1].length += len(text)
         # if `position` is in between pieces, insert a new piece
-        if pos == 0:  # insert before piece
+        elif pos == 0:  # insert before piece
             new_piece = Piece(Buffer.ADD, len(self.add_buffer), len(text))
             self.add_buffer = self.add_buffer + text
             self.pieces.insert(idx, new_piece)
