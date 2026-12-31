@@ -7,9 +7,13 @@ class Buffer(Enum):
     ADD = auto()
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class Piece:
-    """ """
+    """
+    immutable piece descriptor
+
+    immutability is required to allow snapshots to share Piece instances safely without copying them
+    """
 
     buffer: Buffer
     start: int
@@ -20,9 +24,11 @@ SENTINEL = Piece(Buffer.ADD, 0, 0)
 
 
 class PieceTable:
-    """ """
+    """
+    piece table with persistent snapshots implemented through structural sharing
+    """
 
-    __slots__ = ("original_buffer", "add_buffer", "pieces", "SENTINEL_PIECE")
+    __slots__ = ("original_buffer", "add_buffer", "pieces")
 
     def __init__(self, original_buffer: str):
         self.original_buffer: str = original_buffer
@@ -91,7 +97,8 @@ class PieceTable:
             == self.pieces[idx - 1].start + self.pieces[idx - 1].length
         ):
             self.add_buffer = self.add_buffer + text
-            self.pieces[idx - 1].length += len(text)
+            p = self.pieces[idx - 1]
+            self.pieces[idx - 1] = Piece(p.buffer, p.start, p.length + len(text))
         # if `position` is in between pieces, insert a new piece
         elif pos == 0:  # insert before piece
             new_piece = Piece(Buffer.ADD, len(self.add_buffer), len(text))
