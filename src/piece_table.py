@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from enum import Enum, auto
 
 
-class Buffer(Enum):
+class BufferType(Enum):
     ORIGINAL = auto()
     ADD = auto()
 
@@ -15,12 +15,12 @@ class Piece:
     immutability is required to allow snapshots to share Piece instances safely without copying them
     """
 
-    buffer: Buffer
+    buffer: BufferType
     start: int
     length: int
 
 
-SENTINEL = Piece(Buffer.ADD, 0, 0)
+SENTINEL = Piece(BufferType.ADD, 0, 0)
 
 
 class PieceTable:
@@ -35,12 +35,12 @@ class PieceTable:
         self.add_buffer: str = ""
         self.pieces: list[Piece] = [SENTINEL]
         if original_buffer:
-            self.pieces.insert(0, Piece(Buffer.ORIGINAL, 0, len(self.original_buffer)))
+            self.pieces.insert(0, Piece(BufferType.ORIGINAL, 0, len(self.original_buffer)))
 
     def __str__(self) -> str:
         def piece_to_str(p: Piece) -> str:
             buffer = (
-                self.original_buffer if p.buffer == Buffer.ORIGINAL else self.add_buffer
+                self.original_buffer if p.buffer == BufferType.ORIGINAL else self.add_buffer
             )
             return buffer[p.start : p.start + p.length]
 
@@ -49,7 +49,7 @@ class PieceTable:
     def __repr__(self) -> str:
         def piece_repr(p: Piece) -> str:
             buffer = (
-                self.original_buffer if p.buffer == Buffer.ORIGINAL else self.add_buffer
+                self.original_buffer if p.buffer == BufferType.ORIGINAL else self.add_buffer
             )
             return buffer[p.start : p.start + p.length] if p is not SENTINEL else "\\0"
 
@@ -92,7 +92,7 @@ class PieceTable:
         if (
             pos == 0
             and idx > 0
-            and self.pieces[idx - 1].buffer == Buffer.ADD
+            and self.pieces[idx - 1].buffer == BufferType.ADD
             and len(self.add_buffer)
             == self.pieces[idx - 1].start + self.pieces[idx - 1].length
         ):
@@ -101,7 +101,7 @@ class PieceTable:
             self.pieces[idx - 1] = Piece(p.buffer, p.start, p.length + len(text))
         # if `position` is in between pieces, insert a new piece
         elif pos == 0:  # insert before piece
-            new_piece = Piece(Buffer.ADD, len(self.add_buffer), len(text))
+            new_piece = Piece(BufferType.ADD, len(self.add_buffer), len(text))
             self.add_buffer = self.add_buffer + text
             self.pieces.insert(idx, new_piece)
         # insert inside piece
@@ -110,7 +110,7 @@ class PieceTable:
             p2 = Piece(piece.buffer, piece.start + pos, piece.length - pos)
 
             # create new piece
-            new_piece = Piece(Buffer.ADD, len(self.add_buffer), len(text))
+            new_piece = Piece(BufferType.ADD, len(self.add_buffer), len(text))
             self.add_buffer = self.add_buffer + text
 
             # update pieces
